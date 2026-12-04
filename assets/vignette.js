@@ -2,17 +2,19 @@
 // Same style as the home scene (palette, light, low-poly shapes, amber accent), but each page has its own content:
 //   bootcamp     -> a camp: two tents, a fire, a flag
 //   join         -> a floor of tiles with one piece missing
+// Until the object has drawn, the page shows a still picture of it (assets/vignette-<kind>.webp, see site.css). Without WebGL
+// the picture stays and this file only places the name labels over it, with the same camera, at the pose the picture was taken in.
 import * as THREE from 'three';
 
 export function mount(host, kind, opt = {}) {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const canvas = document.createElement('canvas'); host.appendChild(canvas);
   const labelsEl = document.createElement('div'); labelsEl.className = 'v-labels'; host.appendChild(labelsEl);
-  let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); }
-  catch (e) { host.classList.add('v-off'); return null; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x000000, 0);
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  let renderer = null;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) {} // no WebGL: the still picture stays
+  // Nothing moves under reduced motion, nor without WebGL. The still pictures are taken in exactly this resting pose.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || !renderer;
+  if (renderer) { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x000000, 0);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 200);
   scene.add(new THREE.HemisphereLight(0xffffff, 0xe9dfcc, 2.05));
@@ -93,15 +95,15 @@ export function mount(host, kind, opt = {}) {
 
   // camera, drag, resize
   let W = 1, Hh = 1, halfH = 6, uTheta = 0, drag = null;
-  function resize() { W = host.clientWidth; Hh = host.clientHeight; if (!W || !Hh) return; renderer.setSize(W, Hh, false); const asp = W / Hh; halfH = Math.max(view.minH, view.span / asp);
+  function resize() { W = canvas.clientWidth; Hh = canvas.clientHeight; if (!W || !Hh) return; if (renderer) renderer.setSize(W, Hh, false); const asp = W / Hh; halfH = Math.max(view.minH, view.span / asp);
     cam.left = -halfH * asp; cam.right = halfH * asp; cam.top = halfH; cam.bottom = -halfH; cam.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(host); resize();
-  canvas.addEventListener('pointerdown', e => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  if (renderer) canvas.addEventListener('pointerdown', e => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => { if (drag == null) return; uTheta -= (e.clientX - drag) * .006; drag = e.clientX; });
   const end = () => { drag = null; }; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   let vis = true; new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(host);
 
-  const v3 = new THREE.Vector3(), clock = new THREE.Clock(); let time = 0;
+  const v3 = new THREE.Vector3(), clock = new THREE.Clock(); let time = 0, drawn = false;
   function frame() {
     requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), .05); if (!vis || document.hidden || !W) return; time += dt;
@@ -110,7 +112,8 @@ export function mount(host, kind, opt = {}) {
     const ppu = Hh / (2 * halfH); glows.forEach(g => { g.m.size = g.sizeWorld * ppu; });
     update(dt, time);
     labs.forEach(l => { v3.copy(l.anchor).project(cam); l.el.style.transform = `translate(${((v3.x * .5 + .5) * W).toFixed(1)}px,${((-v3.y * .5 + .5) * Hh).toFixed(1)}px) translate(-50%,-100%)`; });
-    renderer.render(scene, cam);
+    if (renderer) renderer.render(scene, cam);
+    if (!drawn) { drawn = true; host.classList.add(renderer ? 'live' : 'flat'); } // live: the first frame is on screen, the still picture can go
   }
   requestAnimationFrame(frame);
   return api;

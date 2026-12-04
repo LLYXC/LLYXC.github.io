@@ -92,10 +92,18 @@ html:not(.js) .tabs{display:none}
 /* stage: the scene on top, its caption underneath. Only the name labels are drawn over the scene. */
 .stage{grid-area:stage;position:sticky;top:var(--navh);height:calc(100vh - var(--navh));min-height:540px;overflow:hidden;display:flex;flex-direction:column;container:stage/inline-size}
 .scene{position:relative;flex:1;min-height:0}
-/* Until the 3D scene has drawn its first frame, and for good where it cannot run, the stage shows a still of it. The still
-   is the overview, framed exactly as the live scene frames itself, so the swap does not move anything. */
+/* Until the 3D scene has drawn its first frame, and for good where it cannot run, the stage shows a still picture of it:
+   one per theme, each framed exactly as the live scene frames itself, so the swap does not move anything.
+   .live = the scene is drawing. .flat = no WebGL: scene.js runs the labels, steps and counters over the pictures.
+   Neither = scene.js has not run (still loading, failed to load, or scripts are off): the picture and the caption only. */
 .stage:not(.live) .scene{background:url(/assets/scene-still.webp) center/contain no-repeat}
-.stage:not(.live) .legend,.stage:not(.live) .hud,.stage:not(.live) .stepper{visibility:hidden}
+html[data-mode="build"] .stage:not(.live) .scene{background-image:url(/assets/scene-still-build.webp)}
+html[data-mode="know"] .stage:not(.live) .scene{background-image:url(/assets/scene-still-know.webp)}
+html[data-mode="wire"] .stage:not(.live) .scene{background-image:url(/assets/scene-still-wire.webp)}
+.stage:not(.live) .live-only,.stage.flat #gl{display:none}
+.stage:not(.live):not(.flat) .hud,.stage:not(.live):not(.flat) .stepper{visibility:hidden}
+@keyframes swap{from{opacity:0}}
+.scene.swap{animation:swap .35s ease both}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
 #gl.drag{cursor:grabbing}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}

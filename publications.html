@@ -3,7 +3,7 @@ layout: page
 title: "Publications"
 style: site
 permalink: /publications/
-description: "Every publication by Luyang Luo, kept in step with his Google Scholar profile, with search and filters by year, venue and citations."
+description: "Every publication by Luyang Luo, kept in step with his Google Scholar profile, with search and filters by year and venue."
 ---
 {%- comment -%} The list is _data/papers.json, which tools/update_papers.py writes. Do not edit entries here. {%- endcomment -%}
 <h1>Publications</h1>
@@ -11,7 +11,6 @@ description: "Every publication by Luyang Luo, kept in step with his Google Scho
 <form class="arch" id="arch" role="search" aria-label="Search and filter publications" hidden>
 <label>Sort by<select id="f-sort"><option value="new">Year (newest → oldest)</option><option value="old">Year (oldest → newest)</option><option value="az">Title (A → Z)</option></select></label>
 <label>Year<select id="f-year"><option value="">All years</option></select></label>
-<label>Min citations<select id="f-cit"><option value="0">All</option><option value="10">10+</option><option value="50">50+</option><option value="100">100+</option></select></label>
 <label>Venue<select id="f-venue"><option value="">All venues</option></select></label>
 <label class="wide">Search<input type="search" id="f-q" placeholder="Search by title or author…" autocomplete="off"></label>
 <div class="arch-foot"><p id="f-n" aria-live="polite">Showing {{ site.data.papers.size }} of {{ site.data.papers.size }} publications</p><button type="button" class="arch-x" id="f-x" hidden>Clear filters</button></div>
@@ -21,7 +20,7 @@ description: "Every publication by Luyang Luo, kept in step with his Google Scho
 {%- for y in years %}
 <section class="yr"><h2>{% if y.name == 0 or y.name == "0" %}Undated{% else %}{{ y.name }}{% endif %}</h2><ol class="pubs">
 {%- for p in y.items %}
-<li class="pub" data-y="{{ p.year }}" data-c="{{ p.citations }}" data-v="{{ p.venue | escape }}" data-t="{{ p.sort_title }}" data-find="{{ p.find }}">
+<li class="pub" data-y="{{ p.year }}" data-v="{{ p.venue | escape }}" data-t="{{ p.sort_title }}" data-find="{{ p.find }}">
 {%- if p.url != "" %}<a class="pub-t" href="{{ p.url | escape }}" target="_blank" rel="noopener">{{ p.title | escape }}</a>{% else %}<span class="pub-t">{{ p.title | escape }}</span>{% endif -%}
 <p class="pub-a">{{ p.authors }}</p>
 {%- capture when %}{% if p.year != 0 %}{{ p.year }}{% endif %}{% if p.status != "" %}, {{ p.status }}{% endif %}{% endcapture -%}

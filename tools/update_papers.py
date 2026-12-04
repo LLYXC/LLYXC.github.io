@@ -137,15 +137,30 @@ def venue_of(raw):
     name = re.sub(r'[\s,]+[\d][\w\s,:\-–/.]*$', '', name).strip(' ,…')  # trailing volume and pages
     return name, notes
 
+HAN = re.compile(r'[⺀-⿟　-〿㐀-鿿豈-﫿\U00020000-\U0003ffff]+')
+
+def latin(name):
+    """A name without its Chinese characters: OpenAlex's '张小嫚 ZHANG Xiaoman' gives 'Xiaoman Zhang'. '' if nothing else is left."""
+    if not HAN.search(name): return name
+    parts = HAN.sub(' ', name).split()
+    if len(parts) > 1 and len(parts[0]) > 1 and parts[0].isupper() and not parts[-1].isupper():  # SURNAME Given
+        parts = parts[1:] + [parts[0].capitalize()]
+    return ' '.join(parts)
+
 def authors_html(p):
-    """Full list when known, Scholar's shortened one otherwise. A very long list keeps its start, its end and Luyang."""
+    """Full list when known, Scholar's shortened one otherwise. A very long list keeps its start, its end and Luyang.
+    Names are shown in Latin script; one that OpenAlex has only in Chinese takes Scholar's short form, or is left out as '…'."""
     if p['authors_full']:
-        names = p['authors_full']; me = [i for i, n in enumerate(names) if norm(n) in ('luyang luo', 'luo luyang')]
+        short = [s.strip() for s in p['authors_scholar'].split(',')]
+        names = [latin(n) or (short[i] if i < len(short) and re.search('[A-Za-z]', short[i]) and not HAN.search(short[i]) else '')
+                 for i, n in enumerate(p['authors_full'])]
+        me = [i for i, n in enumerate(names) if norm(n) in ('luyang luo', 'luo luyang')]
         keep = set(range(len(names))) if len(names) <= 14 else set(range(8)) | {len(names) - 2, len(names) - 1} | set(me)
         out, last = [], -1
-        for i in sorted(keep):
+        for i in sorted(i for i in keep if names[i]):
             if i != last + 1: out.append('…')
             out.append('<b>%s</b>' % html.escape(names[i]) if i in me else html.escape(names[i])); last = i
+        if last != len(names) - 1: out.append('…')
         return ', '.join(out)
     return re.sub(r'\bL Luo\b', '<b>L Luo</b>', html.escape(p['authors_scholar'].replace('...', '…')))
 

@@ -215,7 +215,7 @@ Generated from the paper data file. Luyang changed its brief on 2026-11-24: ever
 - **Search and filter bar.** A box above the list, modelled on the one Luyang pointed to:
   - Sort by: year newest first (default), year oldest first, title A to Z. Year headings show only for the two year orders. There is no sort by citations; Luyang removed it (2026-11-24).
   - Year: all, or one year.
-  - Min citations: all, 10+, 50+, 100+.
+  - There is no minimum-citations filter; Luyang removed it (2026-11-25). Each entry still shows its citation count.
   - Venue: all, or one venue, each with its paper count, most papers first.
   - Search: every word typed must appear in the title, the authors or the venue.
   - Under them, "Showing N of M publications" and, once anything is narrowed, "Clear filters". No match shows a one-line message.
@@ -288,7 +288,7 @@ A new paper appears on the Publications page by itself, at the next scheduled re
 - Each filter, each sort order and the search narrow the list as described, and "Showing N of M" is right.
 - Five existing entries list fewer authors than OpenAlex records (ReXGroundingCT, the explainable foundation model, the breast imaging survey, the debiasing paper, the super-resolution segmentation paper). They are carried over unchanged and listed for Luyang to look at.
 - Every paper link answers. Papers with no link are listed for Luyang.
-- With JavaScript off, and separately with WebGL off, the home page shows the identity, headline, all three themes with their papers, and the still image.
+- With JavaScript off, and separately with WebGL off, the home page shows the identity, headline, all three themes with their papers, and the still image. (Since 2026-11-25, WebGL off also keeps the names, steps and counters; see "The fallback matches the live site".)
 - The scene stops rendering when scrolled away or when the tab is hidden.
 
 ## Left to the builder
@@ -299,11 +299,24 @@ File and folder names, how the stylesheet and scripts are split, how the still i
 
 Luyang asked for the open points to be settled before the site went live.
 
-- **Still image.** `assets/scene-still.webp` is a still of the overview, taken at the scene's own proportions (34.6 by 23.2 world units) with the camera sway off, so it sits exactly where the live scene draws itself. The stage shows it until the scene's first frame, and keeps it where the scene cannot run. If the scene's buildings or colours change, capture it again.
+- **Still image** (replaced the same day, see "The fallback matches the live site" below). `assets/scene-still.webp` is a still of the overview, taken at the scene's own proportions (34.6 by 23.2 world units) with the camera sway off, so it sits exactly where the live scene draws itself. The stage shows it until the scene's first frame, and keeps it where the scene cannot run. If the scene's buildings or colours change, capture it again.
 - **Themes do not depend on the scene.** `assets/home.js` runs the rows, chips and panels and has no 3D code; it loads `assets/scene.js` afterwards and tells it about each change of theme. So the themes work before the 3D library arrives and when there is no WebGL. Under the still image the caption stays on the overview, and the step chips, counters and "drag to turn" hint are hidden. Checked three ways in Chrome: normal, WebGL disabled, scripts disabled.
 - **The import map comes first.** The line that says where "three" lives is in the page head, before the preload hints. Placed after them, the preloaded scene script failed to find the library.
 - **Old addresses.** `404.html` answers any address that no longer exists, in the site's style, with links to the four pages. A search of GitHub code and of the web found nothing that links to the deleted images or to `/teaching/` and `/services/`, so none of those files was kept. A search cannot prove there is none: an image embedded from this site somewhere else would now be broken.
 - **Automatic update.** Tried on GitHub and refused by Google Scholar; now a scheduled job on Luyang's Mac, twice a month. See "Keeping the list current".
+
+## The fallback matches the live site (2026-11-25, after deployment)
+
+Luyang asked for the fallback to have the same content and style as the full site, with only what is unavailable turned off. The first fallback was one bare picture of the overview: no names, no per-theme scene, no steps or counters. It now works like this:
+
+- **One still picture per theme** on the home page (`assets/scene-still.webp`, `-build`, `-know`, `-wire`) and one per inner-page object (`assets/vignette-bootcamp.webp`, `vignette-join.webp`). Each is the object's own canvas, taken at the object's own proportions with the camera at rest, so shown "contain" it sits exactly where the live object draws itself. The stylesheets pick the picture from the current theme, so the right one also shows while the scene is loading and with the 3D library missing.
+- **Without WebGL the same code runs, without drawing.** `scene.js` and `vignette.js` no longer give up when a renderer cannot be made. They build the scene, keep the camera, and run everything that is ordinary page content over the still picture: name labels (placed by the same camera and the same declutter, so they land where the live ones do), the workflow steps and the highlighted name, the counters, the failure notes, the captions. This is one code path, not a second implementation, so the two cannot drift apart. Measured in Chrome: labels within 1px of the live scene at rest, on laptop and phone widths.
+- **What is off without WebGL:** motion inside the picture (travelling lights, the path drawing itself, rings, the flame, the settling tile), the eased camera move between themes (the picture fades to the next one), and turning by dragging. The "Drag to turn" hint is hidden.
+- **What the pictures leave out on purpose:** the theme 01 picture shows the whole workflow path and no travelling light, and the theme 02 picture has no failure rings or scan sheet, because the steps and failure notes run live over them and a frozen moment would contradict them.
+- **Three states of the stage,** by class: `live` (drawing), `flat` (no WebGL: pictures plus live page content), neither (scene script not running: picture and caption only; steps and counters hidden). The caption moved from `scene.js` to `home.js` so it follows the theme in all three.
+- **The inner-page objects** used to disappear without WebGL; now they show their picture with their labels. Their canvas is measured by its own box, not the box including the caption strip, which also removed a small vertical squash in the live objects.
+- **Retaking the pictures:** `tools/make_stills.cjs`, whenever the look of an object changes. Its header says how to run it.
+- **Checked in Chrome** at laptop and phone widths: live, WebGL disabled, 3D library blocked, scripts off; all four themes and both inner pages; no script errors.
 
 ## Not done
 

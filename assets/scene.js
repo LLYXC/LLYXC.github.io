@@ -1,26 +1,26 @@
 // The home page's 3D health system. home.js loads this file after the page works, and calls setMode on every change of theme.
-// Until the first frame is drawn (and for good, if this file cannot run) the stage shows a still image of the scene instead.
+// Until the first frame is drawn, the stage shows a still picture of the scene in the current theme (assets/scene-still*.webp).
+//
+// Without WebGL this file still runs, "flat": nothing is drawn, the still pictures stay, and everything that is ordinary page
+// content keeps working over them exactly as it does over the live scene: the name labels (placed by the same camera), the
+// workflow steps, the counters and the failure notes. Only what needs 3D drawing is off: motion in the picture and turning it.
 import * as THREE from 'three';
 
 let mode = document.documentElement.dataset.mode || 'overview';
 
-/* The caption under the scene says what the scene is showing, so it belongs to the scene: under the still image it stays on the overview. */
-const capEl = document.getElementById('cap');
-const CAPS = {
-  overview:document.getElementById('cap').innerHTML, // written in the page, so it shows under the still image too
-  build:'<b>One agent carries one case</b> from arrival to follow\u2011up, working with each person along the way.',
-  know:'<b>The same system, as a simulation.</b> Thousands of encounters are replayed so failures surface before a patient meets them.',
-  wire:'<b>Deployed.</b> Agents link every stakeholder to every other, and a monitoring pulse keeps watch.'
-};
 const stageEl = document.getElementById('stage'), sceneEl = document.getElementById('scene'), canvas = document.getElementById('gl'), labelsEl = document.getElementById('labels');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+let renderer = null;
+try{ renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true}); }catch(e){} // no WebGL: carry on flat
+const flat = !renderer;
 // Pixel budget. A phone or a small stage is drawn at full sharpness; a large laptop stage at a little under 2x,
 // where the extra pixels cost memory and frame time and cannot be seen on a moving low-poly scene.
 const PX_BUDGET = 1.6e6;
-renderer.setClearColor(0x000000,0);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.shadowMap.autoUpdate = false; // nothing that casts a shadow moves, so the shadows are drawn once (see the end of this file), not every frame
+if(renderer){
+  renderer.setClearColor(0x000000,0);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; // nothing that casts a shadow moves, so the shadows are drawn once (see the end of this file), not every frame
+}
 
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1,1,1,-1,.1,300);
@@ -200,13 +200,14 @@ const MODES = {
 const S = {...MODES.overview, sim:0, ov:1, build:0, know:0, wire:0};
 const U = {theta:0,phi:0,reset:false};
 function onMode(m){
-  mode = m; capEl.innerHTML = CAPS[m];
+  mode = m;
   U.reset=true;
+  if(flat && drawn){ sceneEl.classList.remove('swap'); void sceneEl.offsetWidth; sceneEl.classList.add('swap'); } // the next still fades in
   agents.forEach((a,i)=>{ if(i<QUOTA[m] && (m==='overview' ? !arcs[a.arc].ov : false)) a.arc=pickArc(m); });
   if(m==='build') wfReset(); else markNode(null);
   if(m==='know'){nEnc=0; nFail=0; failClock=.9; hudF.textContent='0';}
 }
-let dragging=false,px=0,py=0;
+let dragging=false,px=0,py=0; // (flat: the canvas is hidden, so there is nothing to drag)
 canvas.addEventListener('pointerdown',e=>{dragging=true; px=e.clientX; py=e.clientY; U.reset=false; canvas.classList.add('drag'); canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointermove',e=>{ if(!dragging) return; U.theta-=(e.clientX-px)*.006; U.phi=Math.max(-.42,Math.min(.3,U.phi-(e.clientY-py)*.004)); px=e.clientX; py=e.clientY; });
 const endDrag=()=>{dragging=false; canvas.classList.remove('drag');};
@@ -215,11 +216,11 @@ canvas.addEventListener('pointerup',endDrag); canvas.addEventListener('pointerca
 let W=1,H=1,halfH=12,drawn=false;
 function resize(){
   W=Math.max(sceneEl.clientWidth,1); H=Math.max(sceneEl.clientHeight,1);
-  renderer.setPixelRatio(Math.max(1,Math.min(devicePixelRatio,2,Math.sqrt(PX_BUDGET/(W*H))))); renderer.setSize(W,H,false);
+  if(renderer){ renderer.setPixelRatio(Math.max(1,Math.min(devicePixelRatio,2,Math.sqrt(PX_BUDGET/(W*H))))); renderer.setSize(W,H,false); }
   tags.forEach(t=>t.dirty=true);
   const asp=W/H; halfH=Math.max(11.6,17.3/asp);
   cam.left=-halfH*asp; cam.right=halfH*asp; cam.top=halfH; cam.bottom=-halfH; cam.updateProjectionMatrix();
-  if(drawn) renderer.render(scene,cam); // resizing clears the canvas; redraw before the browser paints an empty one
+  if(drawn && renderer) renderer.render(scene,cam); // resizing clears the canvas; redraw before the browser paints an empty one
 }
 new ResizeObserver(resize).observe(sceneEl); resize();
 
@@ -263,19 +264,22 @@ function frame(){
   requestAnimationFrame(frame);
   if(!onScreen || document.hidden) return; // nothing is drawn while the scene is off-screen or the tab is in the background
   const dt = Math.min(clock.getDelta(),.05); time += dt;
-  const T = MODES[mode], k = 1-Math.exp(-dt*3.2), k2 = 1-Math.exp(-dt*4.5);
+  // flat: a change of theme swaps the picture at once, so the camera and the theme's look jump with it instead of easing
+  const T = MODES[mode], k = flat ? 1 : 1-Math.exp(-dt*3.2), k2 = flat ? 1 : 1-Math.exp(-dt*4.5);
   for(const key of ['zoom','phi','theta','tx','tz','sway']) S[key]+=(T[key]-S[key])*k;
   S.sim+=((mode==='know'?1:0)-S.sim)*k; S.ov+=((mode==='overview'?1:0)-S.ov)*k2; S.build+=((mode==='build'?1:0)-S.build)*k2; S.know+=((mode==='know'?1:0)-S.know)*k2; S.wire+=((mode==='wire'?1:0)-S.wire)*k2;
   if(U.reset){U.theta*=(1-k); U.phi*=(1-k);}
 
   // camera
-  const th = THREE.MathUtils.degToRad(S.theta)+U.theta+(reduce?0:S.sway*Math.sin(time*.23));
+  const th = THREE.MathUtils.degToRad(S.theta)+U.theta+(reduce||flat?0:S.sway*Math.sin(time*.23));
   const ph = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(S.phi)+U.phi,.42,1.3);
   target.set(S.tx,1,S.tz);
   cam.position.set(target.x+70*Math.sin(ph)*Math.sin(th), target.y+70*Math.cos(ph), target.z+70*Math.sin(ph)*Math.cos(th));
   cam.lookAt(target); cam.zoom=S.zoom; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-  const pxPerUnit = H/(2*halfH)*S.zoom*renderer.getPixelRatio();
-  glows.forEach(g=>g.mat.size=g.sizeWorld*pxPerUnit/renderer.getPixelRatio());
+
+  if(renderer){ // everything down to the workflow is drawing only
+  const pxPerUnit = H/(2*halfH)*S.zoom;
+  glows.forEach(g=>g.mat.size=g.sizeWorld*pxPerUnit);
 
   // simulated look
   const sim=S.sim, simOn=sim>.004;
@@ -311,8 +315,9 @@ function frame(){
     }
   });
   agentMesh.instanceMatrix.needsUpdate=true; agentGlow.geo.attributes.position.needsUpdate=true;
+  }
 
-  // workflow
+  // workflow: the steps and the highlighted name are page content and also run flat; the path and the lead light are drawn
   wfMat.opacity=S.build*.95; wfMat.visible=S.build>.01; lead.visible=S.build>.02;
   if(mode==='build'){
     if(wf.pause>0){ wf.pause-=dt; if(wf.pause<=0 && wf.done) wfReset(); }
@@ -325,7 +330,7 @@ function frame(){
   if(lead.visible){ leadGlow.arr[0]=lead.position.x; leadGlow.arr[1]=lead.position.y; leadGlow.arr[2]=lead.position.z; } else leadGlow.arr[1]=-999;
   leadGlow.geo.attributes.position.needsUpdate=true;
 
-  // failures
+  // failures: the counters and the notes are page content and also run flat; the rings are drawn
   if(mode==='know'){
     nEnc+=dt*(1700+600*Math.sin(time*1.7)); hudN.textContent=Math.floor(nEnc).toLocaleString('en-US');
     failClock-=dt;
@@ -342,8 +347,8 @@ function frame(){
   // labels
   layoutLabels(dt);
 
-  renderer.render(scene,cam);
-  if(!drawn){ drawn = true; stageEl.classList.add('live'); } // the first frame is on screen: the still image can go
+  if(renderer) renderer.render(scene,cam);
+  if(!drawn){ drawn = true; stageEl.classList.add(flat?'flat':'live'); } // live: the first frame is on screen, the still picture can go
 }
 
 // Start in whatever theme the page is already showing, without playing the transition into it.
@@ -355,9 +360,9 @@ if(start!=='overview'){Object.assign(S,MODES[start]); S.sim=start==='know'?1:0; 
 const moving = new Set([core, shell, lead, scan, ...fails.map(f=>f.ring), ...pulses.map(p=>p.r)]);
 scene.updateMatrixWorld(true);
 world.traverse(o=>{ if(!moving.has(o)) o.matrixAutoUpdate=false; });
-renderer.shadowMap.needsUpdate = true;
+if(renderer){ renderer.shadowMap.needsUpdate = true; (window.requestIdleCallback||setTimeout)(buildEdgesWhenIdle); }
+else for(const m of ['','-build','-know','-wire']) new Image().src = '/assets/scene-still'+m+'.webp'; // flat: have every theme's picture ready
 requestAnimationFrame(frame);
-(window.requestIdleCallback||setTimeout)(buildEdgesWhenIdle);
 
 /* Called by home.js when the theme changes. */
 export function setMode(m){ onMode(m); }

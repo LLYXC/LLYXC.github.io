@@ -22,10 +22,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font
 .split{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,40%);gap:clamp(20px,4vw,60px);padding:0 clamp(16px,4vw,52px)}
 .split .page{max-width:760px;margin:0;padding-left:0;padding-right:0}
 .vig{position:sticky;top:calc(var(--navh) + 18px);height:min(50vh,400px);min-height:290px;align-self:start;margin-top:clamp(24px,5vh,52px);padding-bottom:26px}
-.vig{position:sticky}
+/* Until the object has drawn its first frame, and for good where it cannot run, a still picture of it fills the same box
+   (the box above the caption), framed as the live object frames itself. .flat = no WebGL: only the labels are placed. */
+.vig:not(.live){background:center/contain no-repeat content-box}
+.vig-bootcamp:not(.live){background-image:url(/assets/vignette-bootcamp.webp)}
+.vig-join:not(.live){background-image:url(/assets/vignette-join.webp)}
 .vig canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
-.vig.v-off{display:none}
-.v-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.vig.flat canvas{cursor:default}
+.v-labels{position:absolute;inset:0 0 26px;pointer-events:none;overflow:hidden}
 .lab{position:absolute;left:0;top:0;transform:translate(-50%,-100%);font-size:11px;font-weight:600;line-height:1;padding:4px 8px;border-radius:999px;white-space:nowrap;background:rgba(255,255,255,.88);color:var(--ink);border:1px solid var(--rule);transition:background-color .3s,color .3s,border-color .3s}
 .lab.on{background:var(--agent);border-color:var(--agent);color:#1b1404}
 .lab.pick{pointer-events:auto;cursor:pointer}.lab.pick:hover{border-color:var(--agent)}
@@ -42,6 +46,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font
 .arch .wide{flex:1 1 220px}
 .arch select,.arch input{font:inherit;font-size:.9rem;font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink);background:#fff;border:1px solid var(--rule);border-radius:7px;padding:8px 10px;height:38px;min-width:0;max-width:100%}
 .arch select{padding-right:6px;cursor:pointer}
+#f-venue{max-width:15rem} /* venue names are long: capped, the three choices share one row and the search box takes the next */
 .arch input{width:100%}
 .arch select:focus-visible,.arch input:focus-visible{outline:2px solid var(--accent2);outline-offset:1px;border-color:transparent}
 .arch-foot{flex:1 1 100%;display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;font-size:.84rem;color:var(--muted)}
@@ -63,5 +68,5 @@ a.pub-t:hover{color:var(--accent)!important;text-decoration:underline}
 .note{display:inline-block;margin-left:8px;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#7a4d00;background:#fbe7bd;border-radius:4px;padding:2px 7px;vertical-align:1px}
 .cite{white-space:nowrap;color:var(--muted)}
 .pub-l{display:flex;flex-wrap:wrap;gap:6px 14px;margin:7px 0 0!important;font-size:.84rem}
-@media (max-width:600px){.arch{padding:14px}.arch label{flex:1 1 40%}.arch .wide{flex:1 1 100%}.arch select{width:100%}}
+@media (max-width:600px){.arch{padding:14px}.arch label{flex:1 1 40%}.arch .wide{flex:1 1 100%}.arch select{width:100%}#f-venue{max-width:100%}}
 @media (max-width:600px){.nav nav{gap:12px}.nav nav a{font-size:.8rem}}

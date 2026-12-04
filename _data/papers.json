@@ -66,7 +66,7 @@
  {
   "title": "SimRetract: Zero-Shot Sim-to-Real Robotic Assistance for Retractor Take-Over in Open Surgery",
   "url": "https://doi.org/10.48550/arxiv.2610.38234",
-  "authors": "Xucheng Wang, Zhizhou Yang, Sung Eun Kim, Romain Hardy, Michael P. Sampson, Aakash Reddy, Ankit Pal, 张小嫚 ZHANG Xiaoman, <b>Luyang Luo</b>, Pranav Rajpurkar",
+  "authors": "Xucheng Wang, Zhizhou Yang, Sung Eun Kim, Romain Hardy, Michael P. Sampson, Aakash Reddy, Ankit Pal, Xiaoman Zhang, <b>Luyang Luo</b>, Pranav Rajpurkar",
   "venue": "arXiv",
   "venue_shown": "arXiv",
   "year": 2026,
@@ -77,7 +77,7 @@
   "home_theme": "",
   "home_position": 0,
   "sort_title": "simretract zero shot sim to real robotic assistance for retractor take over in open surgery",
-  "find": "simretract zero shot sim to real robotic assistance for retractor take over in open surgery xucheng wang zhizhou yang sung eun kim romain hardy michael p sampson aakash reddy ankit pal zhang xiaoman luyang luo pranav rajpurkar arxiv"
+  "find": "simretract zero shot sim to real robotic assistance for retractor take over in open surgery xucheng wang zhizhou yang sung eun kim romain hardy michael p sampson aakash reddy ankit pal xiaoman zhang luyang luo pranav rajpurkar arxiv"
  },
  {
   "title": "Asclepius: An Adaptive Harness for Long-Horizon Clinical Agents",

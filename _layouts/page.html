@@ -6,7 +6,7 @@ layout: default
 <main class="page">
 {{ content }}
 </main>
-{% if page.object %}<aside class="vig" id="vig" aria-hidden="true"><p class="vig-cap">{{ page.caption }}</p></aside>
+{% if page.object %}<aside class="vig vig-{{ page.object }}" id="vig" aria-hidden="true"><p class="vig-cap">{{ page.caption }}</p></aside>
 </div>{% endif %}
 <script>
 (()=>{const els=document.querySelectorAll('.page h2,.page>p,.page>ul,.pub');
